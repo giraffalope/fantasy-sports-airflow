@@ -31,6 +31,8 @@ EOF
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=script/lib/db.sh
+. "$ROOT/script/lib/db.sh"
 
 IMAGE_NAME="${UNIT_TESTS_IMAGE:-fantasy-sports-airflow-unit-tests:latest}"
 
@@ -87,6 +89,7 @@ docker build -f Dockerfile.unit-tests -t "$IMAGE_NAME" "$ROOT"
 
 docker_args=(--rm)
 if $run_integration || $run_regression; then
+  db_load_env
   mariadb_container_name="${MARIADB_CONTAINER_NAME:-mariadb}"
   if $run_regression; then
     # Keep regression DB isolated from any active dev environment.
@@ -105,13 +108,13 @@ if $run_integration || $run_regression; then
   for _ in $(seq 1 60); do
     health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$mariadb_container_name" 2>/dev/null || true)"
     if [[ "$health" == "healthy" || "$health" == "running" ]]; then
-      if docker exec "$mariadb_container_name" mariadb-admin ping -u"${DATABASE_USER:-username}" -p"${DATABASE_PASSWORD:-password}" --silent >/dev/null 2>&1; then
+      if docker exec "$mariadb_container_name" mariadb-admin ping -u"$DB_USER" -p"$DB_PASSWORD" --silent >/dev/null 2>&1; then
         break
       fi
     fi
     sleep 2
   done
-  default_conn="mariadb://username:password@host.docker.internal:${db_port}/nascar?charset=utf8mb4&collation=utf8mb4_uca1400_ai_ci"
+  default_conn="$(db_airflow_mariadb_conn_uri host.docker.internal "$db_port")"
   docker_args+=(
     --add-host=host.docker.internal:host-gateway
     -e "AIRFLOW_CONN_NASCAR_CONN=${AIRFLOW_CONN_NASCAR_CONN:-$default_conn}"

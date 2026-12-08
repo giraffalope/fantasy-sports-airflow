@@ -22,6 +22,21 @@ db_load_env() {
     DB_PASSWORD="${DATABASE_MIGRATE_PASSWORD:-${DATABASE_PASSWORD:-password}}"
 }
 
+# Build an Airflow-compatible mariadb:// URI for NASCAR_CONN / MARIADB_CONN.
+# Usage: db_airflow_mariadb_conn_uri HOST [PORT]
+# Call after db_load_env. Uses DATABASE_USER/PASSWORD/NAME (not migrate overrides).
+# If the password contains URI-reserved characters (@ : / ? #), set AIRFLOW_CONN_NASCAR_CONN
+# explicitly with a percent-encoded password instead of relying on this helper.
+db_airflow_mariadb_conn_uri() {
+    _host="$1"
+    _port="${2:-${DATABASE_PORT:-3306}}"
+    _user="${DATABASE_USER:-username}"
+    _password="${DATABASE_PASSWORD:-password}"
+    _name="${DATABASE_NAME:-nascar}"
+    printf 'mariadb://%s:%s@%s:%s/%s?charset=utf8mb4&collation=utf8mb4_uca1400_ai_ci' \
+        "$_user" "$_password" "$_host" "$_port" "$_name"
+}
+
 db_compose_exec_mariadb() {
     # shellcheck disable=SC2086
     docker compose exec -T -e MYSQL_PWD="$DB_PASSWORD" "$MARIADB_SERVICE" \

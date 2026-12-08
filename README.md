@@ -60,7 +60,7 @@ On Linux, building the optional `mysqlclient` wheel needs MariaDB headers and a 
 
 For first-time contributors:
 
-1. Run `./script/setup` to prepare Python and dependencies.
+1. Run `./script/setup` to prepare Python and dependencies (creates `.env` from `.env.example` if missing; set `DATABASE_*` and `POSTGRES_*` before the first `docker compose up`).
 2. Make your change in a focused branch.
 3. Run `./script/format` and `./script/lint`.
 4. Run tests with `uv run --group dev pytest` (or `./script/test` for containerized runs).

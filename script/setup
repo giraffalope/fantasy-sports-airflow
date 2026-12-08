@@ -5,6 +5,11 @@ set -e
 BASEDIR="$(dirname "$0")/.."
 cd "${BASEDIR}"
 
+if [ ! -f .env ] && [ -f .env.example ]; then
+    cp .env.example .env
+    echo "Created .env from .env.example — adjust DATABASE_* and POSTGRES_* for your environment."
+fi
+
 PYENV_ROOT="${PYENV_ROOT:-${HOME}/.pyenv}"
 export PATH="${PYENV_ROOT}/bin:${HOME}/.local/bin:${PATH}"
 

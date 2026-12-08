@@ -25,6 +25,10 @@ Environment (from .env or shell):
   DATABASE_PASSWORD     default: password
   DATABASE_MIGRATE_USER / DATABASE_MIGRATE_PASSWORD  optional overrides
 
+Airflow connections (AIRFLOW_CONN_NASCAR_CONN): if DATABASE_PASSWORD contains
+URI-reserved characters (@ : / ? #), set the full connection string in .env with a
+percent-encoded password; do not rely on compose/script URI composition.
+
 Options:
   -f, --file PATH     Execute SQL from a file
   -h, --help          Show this help

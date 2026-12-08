@@ -41,6 +41,13 @@
 #                                Default: 0 (hidden). Set in .env; passed through to Airflow services.
 # AIRFLOW__CORE__DEFAULT_TIMEZONE - DAG scheduling timezone (default: utc in compose).
 # TZ                          - Container OS timezone for logs (default: UTC in compose).
+# DATABASE_NAME               - NASCAR MariaDB database name (default: nascar).
+# DATABASE_USER / DATABASE_PASSWORD / DATABASE_ROOT_PASSWORD - MariaDB credentials.
+# DATABASE_PORT                 - Host port mapped to mariadb:3306 (default: 3306).
+# DATABASE_HOST                 - Hostname in Airflow conn URIs inside Compose (default: mariadb).
+# POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB - Airflow metadata PostgreSQL (defaults: airflow).
+# AIRFLOW_CONN_NASCAR_CONN / AIRFLOW_CONN_MARIADB_CONN - optional full URI overrides; otherwise
+#                               built from DATABASE_* when unset.
 # Those configurations are useful mostly in case of standalone testing/running Airflow in test/try-out mode
 #
 # _AIRFLOW_WWW_USER_USERNAME   - Username for the administrator account (if requested).
@@ -69,14 +76,16 @@ x-airflow-common:
   # `environment:` block below still wins, so explicit `FS_PIPELINE_VERSION`
   # overrides still take precedence over the auto-populated GIT_COMMIT.
   env_file:
+    - path: .env
+      required: false
     - path: .git-commit.env
       required: false
   environment:
     &airflow-common-env
     AIRFLOW__CORE__EXECUTOR: CeleryExecutor
     AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
-    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
-    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-airflow}:${POSTGRES_PASSWORD:-airflow}@postgres/${POSTGRES_DB:-airflow}
+    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql+psycopg2://${POSTGRES_USER:-airflow}:${POSTGRES_PASSWORD:-airflow}@postgres/${POSTGRES_DB:-airflow}
     AIRFLOW__CELERY__BROKER_URL: redis://:@redis:6379/0
     AIRFLOW__CORE__FERNET_KEY: ''
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
@@ -100,8 +109,8 @@ x-airflow-common:
     # Provider compat layer still imports deprecated permissions; safe to ignore until upstream moves.
     PYTHONWARNINGS: 'ignore::airflow.exceptions.RemovedInAirflow4Warning'
     # Charset + collation → connection extra; NascarMySqlHook passes them to the driver (mysqlclient / connector).
-    AIRFLOW_CONN_MARIADB_CONN: "mariadb://username:password@mariadb:3306/nascar?charset=utf8mb4&collation=utf8mb4_uca1400_ai_ci"
-    AIRFLOW_CONN_NASCAR_CONN: "mariadb://username:password@mariadb:3306/nascar?charset=utf8mb4&collation=utf8mb4_uca1400_ai_ci"
+    AIRFLOW_CONN_MARIADB_CONN: "${AIRFLOW_CONN_MARIADB_CONN:-mariadb://${DATABASE_USER:-username}:${DATABASE_PASSWORD:-password}@${DATABASE_HOST:-mariadb}:${DATABASE_PORT:-3306}/${DATABASE_NAME:-nascar}?charset=utf8mb4&collation=utf8mb4_uca1400_ai_ci}"
+    AIRFLOW_CONN_NASCAR_CONN: "${AIRFLOW_CONN_NASCAR_CONN:-mariadb://${DATABASE_USER:-username}:${DATABASE_PASSWORD:-password}@${DATABASE_HOST:-mariadb}:${DATABASE_PORT:-3306}/${DATABASE_NAME:-nascar}?charset=utf8mb4&collation=utf8mb4_uca1400_ai_ci}"
     FS_ENABLE_BACKFILL_DAGS: ${FS_ENABLE_BACKFILL_DAGS:-0}
     FS_MC_N_SIMULATIONS: ${FS_MC_N_SIMULATIONS:-10000}
     FS_MC_RANDOM_SEED: ${FS_MC_RANDOM_SEED:-}
@@ -202,13 +211,13 @@ services:
   postgres:
     image: postgres:13
     environment:
-      POSTGRES_USER: airflow
-      POSTGRES_PASSWORD: airflow
-      POSTGRES_DB: airflow
+      POSTGRES_USER: ${POSTGRES_USER:-airflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airflow}
+      POSTGRES_DB: ${POSTGRES_DB:-airflow}
     volumes:
       - postgres-db-volume:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "airflow"]
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-airflow}"]
       interval: 10s
       retries: 5
       start_period: 5s
