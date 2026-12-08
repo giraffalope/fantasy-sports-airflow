@@ -174,14 +174,10 @@ flowchart LR
   no FK cascades into `ml_training_rows` / `ml_labels` /
   `ml_model_training_snapshots` / `ml_predictions`. Operators force a
   refresh in one of two ways:
-  - bump `FS_PIPELINE_VERSION` (explicit semver / build id) **or** let
-    `GIT_COMMIT` change naturally — the `.githooks/` scripts wired in
-    `script/setup` rewrite `.git-commit.env` on every `git pull` / `git
-    commit` / `git checkout` / `git rebase`, and Docker Compose forwards
-    that file into every Airflow service via the `env_file:` block on the
-    `&airflow-common` anchor. A `docker compose restart` after the git
-    op picks up the new SHA and every finished-week snapshot rebuilds on
-    the next scheduled run.
+  - bump `FS_PIPELINE_VERSION` (explicit semver / build id) **or** set
+    `GIT_COMMIT` in `.env` to the deployed SHA, then restart Airflow
+    services so workers pick up the new value — every finished-week
+    snapshot rebuilds on the next scheduled run when the cache-key changes.
   - set `FS_ML_REBUILD_WEEK_IDS=<comma-list>` for a per-week override —
     those weeks are rebuilt even when their `source_pipeline_version`
     matches, but the strict historical policy still applies (current-week

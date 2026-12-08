@@ -847,8 +847,8 @@ def build_all_week_training_snapshots(
     Skips weeks whose existing train snapshot's ``source_pipeline_version``
     already matches ``pipeline_version`` (NULL-safe). Operators force a
     catalog-wide refresh by bumping ``FS_PIPELINE_VERSION`` or ``GIT_COMMIT``
-    (the latter is auto-populated by the ``.githooks/`` scripts wired in
-    ``script/setup``), or a per-week refresh via ``FS_ML_REBUILD_WEEK_IDS``.
+    in the worker environment (for example via ``.env``), or a per-week refresh
+    via ``FS_ML_REBUILD_WEEK_IDS``.
     """
     from include.nascar.cup.aggregate_load import FINISHED_AGG_WEEKS_SQL
     from include.nascar.enums import NascarSeries

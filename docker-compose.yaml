@@ -70,15 +70,8 @@ x-airflow-common:
   build:
     context: .
     dockerfile: Dockerfile
-  # Forwards GIT_COMMIT=<HEAD sha> into every Airflow service. The file is
-  # auto-rewritten on every git pull/commit/checkout/rebase by the hooks in
-  # .githooks/ (installed via core.hooksPath by script/setup). The Python
-  # `environment:` block below still wins, so explicit `FS_PIPELINE_VERSION`
-  # overrides still take precedence over the auto-populated GIT_COMMIT.
   env_file:
     - path: .env
-      required: false
-    - path: .git-commit.env
       required: false
   environment:
     &airflow-common-env

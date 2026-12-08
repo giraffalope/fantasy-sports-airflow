@@ -1,5 +1,0 @@
-#!/bin/sh -e
-# Refresh .git-commit.env after a successful `git commit`.
-
-dir="$(dirname "$0")"
-exec "${dir}/_write-git-commit.sh"
